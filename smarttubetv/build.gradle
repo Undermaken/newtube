@@ -463,7 +463,7 @@ configurations {
     sabrProofProtoc
 }
 dependencies {
-    sabrProofProtoc 'com.google.protobuf:protoc:3.22.3:linux-x86_64@exe'
+    sabrProofProtoc "com.google.protobuf:protoc:3.22.3:${rootProject.ext.protocHostClassifier}@exe"
 }
 def sabrProofProtoRoot = file('src/androidTest/proto')
 def sabrProofGeneratedJava = layout.buildDirectory.dir('generated/sabrProof/java')
