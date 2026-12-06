@@ -31,7 +31,7 @@ dependencies {
 
 // Same pinned compiler as the isolated proof. Generated classes are build artifacts only.
 configurations { sabrProtoc }
-dependencies { sabrProtoc 'com.google.protobuf:protoc:3.22.3:linux-x86_64@exe' }
+dependencies { sabrProtoc "com.google.protobuf:protoc:3.22.3:${rootProject.ext.protocHostClassifier}@exe" }
 def protoRoot = file('src/main/proto')
 def generatedJava = layout.buildDirectory.dir('generated/sabr/java')
 abstract class GenerateSabrProto extends Exec {

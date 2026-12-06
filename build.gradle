@@ -1,6 +1,17 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 apply from: gradle.ext.sharedModulesConstants
 
+// protoc (pinned in :sabr-media3 and :smarttubetv) is a native binary, so resolve the build host's
+// classifier: a hard-coded linux-x86_64 cannot run on macOS. CI and F-Droid build on linux-x86_64,
+// which still resolves to the same artifact.
+ext.protocHostClassifier = {
+    def os = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+    def arch = System.getProperty('os.arch').toLowerCase(Locale.ROOT)
+    def osPart = os.contains('mac') ? 'osx' : os.contains('win') ? 'windows' : 'linux'
+    def archPart = (arch == 'aarch64' || arch == 'arm64') ? 'aarch_64' : 'x86_64'
+    return osPart + '-' + archPart
+}()
+
 // NOT working
 // Running 'gradle wrapper' will generate gradlew
 wrapper {
