@@ -6,9 +6,10 @@ Companion: `STATUS.md` (current state + backlog), root `CLAUDE.md` (hard rules).
 
 ## 1. Repo topology
 
-- `origin` = github.com/aleixrodriala/newtube (`main`).
-- Submodules `MediaServiceCore`, `SharedModules` = our forks; remote name
-  `fork`, branch `master`. Commit inside the submodule → push `fork master` →
+- `origin` = github.com/Undermaken/newtube (`main`), the continuation of the
+  original github.com/aleixrodriala/newtube (remote `aleix`).
+- Submodules `MediaServiceCore`, `SharedModules` = our forks (Undermaken/<name>);
+  remote `origin`, branch `master`. Commit inside the submodule → push `origin master` →
   commit the pointer bump in main. Upstream (yuliskov) fixes for YouTube
   breakage are merged into these forks; the main repo never merges upstream.
 - `tv-legacy` tag + `upstream/master` remote = pre-port history: the vendored

@@ -18,10 +18,16 @@ screen in `ui/settings/`: a new setting is a row there (design and per-row audit
 `docs/settings/`), never a row in the TV `*SettingsPresenter`s, which Settings no longer opens. GTM: `docs/gtm/` is the archived July plan (its copy breaks the current rules); the live launch plan lives outside the repo.
 
 ## Repos & commit order
-- Main: `origin` = github.com/aleixrodriala/newtube, branch `main`.
+- This repo continues NewTube after the original author (aleixrodriala) went
+  quiet in October 2026. Main: `origin` = github.com/Undermaken/newtube, branch
+  `main`; `aleix` = the original aleixrodriala/newtube (read-only for us: fetch
+  it to pick up anything it still merges); `upstream` = yuliskov/SmartTube.
+- GitHub still lists Undermaken/newtube as a fork, so `gh pr create` without
+  `-R Undermaken/newtube` targets aleixrodriala's repo. `gh repo set-default
+  Undermaken/newtube` is set in this clone; pass `-R` anywhere else.
 - Submodules `MediaServiceCore` and `SharedModules` are **our forks**:
-  `origin` = aleixrodriala/<name> (HTTPS — SSH keys are not set up on this
-  Mac), `upstream` = yuliskov/<name>, branch `master`. Commit INSIDE the
+  `origin` = Undermaken/<name> (HTTPS), `aleix` = aleixrodriala/<name>,
+  `upstream` = yuliskov/<name>, branch `master`. Commit INSIDE the
   submodule first, push `origin master`, then commit the pointer bump in main.
 - Upstream (yuliskov) fixes are merged into the **submodule forks only**; the
   main repo never merges upstream (TV code is gone). Submodules have repo-local
