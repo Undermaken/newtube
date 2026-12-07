@@ -4,6 +4,7 @@
     <string name="header_home">Главная</string>
     <string name="header_subscriptions">Подписки</string>
     <string name="header_history">История</string>
+    <string name="header_watch_later">Смотреть позже</string>
     <string name="header_music">Музыка</string>
     <string name="header_news">Новости</string>
     <string name="header_gaming">Видеоигры</string>

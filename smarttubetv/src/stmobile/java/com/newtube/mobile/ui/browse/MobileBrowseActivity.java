@@ -120,7 +120,7 @@ public class MobileBrowseActivity extends MobileActivity
      */
     private static final int YOU_ITEM_ID = 2_000_000;
     private static final int REQUEST_POST_NOTIFICATIONS = 1;
-    /** Intent action (download notifications) that lands on the Downloads tab. */
+    /** Intent action (download notifications) that opens the Downloads section (a You row). */
     public static final String ACTION_OPEN_DOWNLOADS = "com.newtube.mobile.OPEN_DOWNLOADS";
 
     /**
@@ -133,13 +133,14 @@ public class MobileBrowseActivity extends MobileActivity
             MediaGroup.TYPE_HOME,
             MediaGroup.TYPE_SUBSCRIPTIONS,
             MediaGroup.TYPE_HISTORY,
-            VideoDownloads.SECTION_ID,
+            // NEWTUBE(watch-later-tab): Watch later took Downloads' tab; Downloads is a You row.
+            BrowsePresenter.WATCH_LATER_SECTION_ID,
     };
     private static final int[] PREFERRED_SECTION_TITLE_RES = {
             R.string.header_home,
             R.string.header_subscriptions,
             R.string.header_history,
-            R.string.header_downloads,
+            R.string.header_watch_later,
     };
 
     private BrowsePresenter mPresenter;
@@ -1041,6 +1042,7 @@ public class MobileBrowseActivity extends MobileActivity
             case MediaGroup.TYPE_CHANNEL_UPLOADS:
             case MediaGroup.TYPE_PLAYBACK_QUEUE:
             case MediaGroup.TYPE_NOTIFICATIONS:
+            case VideoDownloads.SECTION_ID:
                 return true;
             default:
                 return false;
@@ -1109,18 +1111,30 @@ public class MobileBrowseActivity extends MobileActivity
 
     private void addYouSectionRow(BrowseSection section) {
         int sectionId = section.getId();
-        View row = addYouRow(section.getResId(), section.getTitle(), () -> {
-            mSectionFromYou = true;
-            hideYouPanel();
-            onSectionChosen(sectionId);
-            onYouPanelToggled(); // now that the chosen section is current: its name in the top bar
-        });
+        View row = addYouRow(section.getResId(), section.getTitle(), () -> openSectionFromYou(sectionId));
         row.setOnLongClickListener(v -> {
             if (mPresenter != null) {
                 mPresenter.onSectionLongPressed(sectionId);
             }
             return true;
         });
+    }
+
+    /**
+     * Open a section that has no tab of its own as a You sub-screen: back arrow and its name in
+     * the top bar, You lit in the bottom nav, Back returns to the You list. Also the landing of
+     * a download notification, which can arrive while any tab is on screen.
+     */
+    private void openSectionFromYou(int sectionId) {
+        mSectionFromYou = true;
+        hideYouPanel();
+        onSectionChosen(sectionId);
+        if (mBottomNav.getMenu().findItem(YOU_ITEM_ID) != null && mBottomNav.getSelectedItemId() != YOU_ITEM_ID) {
+            mSuppressNavCallback = true;
+            mBottomNav.setSelectedItemId(YOU_ITEM_ID);
+            mSuppressNavCallback = false;
+        }
+        onYouPanelToggled(); // now that the chosen section is current: its name in the top bar
     }
 
     /** Small secondary-color group label, official-You-page style. */
@@ -1598,7 +1612,7 @@ public class MobileBrowseActivity extends MobileActivity
     // Downloads section
     // ---------------------------------------------------------------------------------
 
-    /** A notification tap asked for the Downloads tab before the sections had arrived. */
+    /** A notification tap asked for the Downloads section before the sections had arrived. */
     private boolean mPendingDownloadsOpen;
 
     private final DownloadRegistry.Listener mDownloadsListener = this::onDownloadsChanged;
@@ -1619,8 +1633,7 @@ public class MobileBrowseActivity extends MobileActivity
         for (BrowseSection section : mSections) {
             if (section.getId() == VideoDownloads.SECTION_ID) {
                 mPendingDownloadsOpen = false;
-                hideYouPanel();
-                onSectionChosen(VideoDownloads.SECTION_ID);
+                openSectionFromYou(VideoDownloads.SECTION_ID);
                 return;
             }
         }
@@ -1660,7 +1673,7 @@ public class MobileBrowseActivity extends MobileActivity
         }
     }
 
-    /** The Downloads tab with nothing in it: say what the tab is for instead of a blank grid. */
+    /** The Downloads section with nothing in it: say what it is for instead of a blank grid. */
     private void showEmptyAfterRemoval() {
         setSkeletonVisible(false);
         mContentSwipe.setRefreshing(false);
@@ -1754,7 +1767,8 @@ public class MobileBrowseActivity extends MobileActivity
     /** Callers hold {@link #mSuppressNavCallback}. {@code force}: the menu was just rebuilt. */
     private void reassertNavHighlight(Menu menu, boolean force) {
         int itemId;
-        if (mYouShowing) {
+        // A You sub-screen (e.g. Downloads) has no tab of its own: You stays lit over it.
+        if (mYouShowing || (mSectionFromYou && menu.findItem(toMenuItemId(mCurrentSectionId)) == null)) {
             itemId = YOU_ITEM_ID;
         } else if (mCurrentSectionId >= 0 && menu.findItem(toMenuItemId(mCurrentSectionId)) != null) {
             itemId = toMenuItemId(mCurrentSectionId);
@@ -1786,8 +1800,8 @@ public class MobileBrowseActivity extends MobileActivity
                 return R.drawable.ic_nav_subscriptions;
             case MediaGroup.TYPE_HISTORY:
                 return R.drawable.ic_nav_history;
-            case VideoDownloads.SECTION_ID:
-                return R.drawable.ic_nav_downloads;
+            case BrowsePresenter.WATCH_LATER_SECTION_ID:
+                return R.drawable.ic_nav_watch_later;
             default:
                 return 0;
         }
@@ -2071,7 +2085,7 @@ public class MobileBrowseActivity extends MobileActivity
         }
 
         // On the You tab itself, back goes Home (YouTube behavior) instead of exiting.
-        // NEWTUBE(back-home): so does back on any other tab (Subscriptions, History, Downloads) -
+        // NEWTUBE(back-home): so does back on any other tab (Subscriptions, History, Watch later) -
         // it used to exit the app from there, dropping the mini-player and the Home scroll. Only
         // Home itself exits.
         if (mYouShowing || mCurrentSectionId != MediaGroup.TYPE_HOME) {

@@ -258,6 +258,15 @@ public class MobileMainApplication extends MainApplication {
             migrations.edit().putBoolean("downloads_section", true).apply();
         }
 
+        // WATCH LATER SECTION (mobile-only, one-shot): Watch later took Downloads' bottom-bar tab
+        // (Downloads moved into You). Same reason as above: defaults only seed a fresh install,
+        // so enable it once for existing installs; hiding it afterwards (section menu) sticks.
+        if (!migrations.getBoolean("watch_later_section", false)) {
+            com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService.instance(this)
+                    .enableSection(com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.WATCH_LATER_SECTION_ID, true);
+            migrations.edit().putBoolean("watch_later_section", true).apply();
+        }
+
         // TV RECEIVER ROLES OFF (mobile-only, one-shot): Auto Frame Rate reprograms the display's
         // refresh mode per video, and "Remote control" keeps a foreground service listening so
         // other devices can drive this one - both TV roles. Their Settings rows are gone on the

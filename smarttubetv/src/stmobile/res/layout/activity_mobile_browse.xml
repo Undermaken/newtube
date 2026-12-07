@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home shell. One bottom nav (Home / Subscriptions / History / You) is the only structural
+<!-- Home shell. One bottom nav (Home / Subscriptions / History / Watch later / You) is the only structural
      navigation: the You tab hosts the account row, every extra BrowsePresenter section
      (Playlists, Music, ...) and the Settings entry, so there is no drawer and no settings
      icon in the top bar. -->

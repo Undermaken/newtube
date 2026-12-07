@@ -9,6 +9,21 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Watch later takes Downloads' bottom-bar tab (2026-12-07, branch feat/watch-later-tab, emulator)
+
+The bottom bar is now `Home · Subscriptions · History · Watch later · You`; Downloads moved into
+the You list, in the personal group with Playlists and Channels. Watch later is a real browse
+section (`BrowsePresenter.WATCH_LATER_SECTION_ID = 201`, next to Downloads' 200) that browses
+the account's `WL` playlist the way a pinned Watch later does (`ContentService.getGroup` on a
+list-only playlist item -> the `VLWL` page), sign-in gated like History. Being above the pinned-id
+threshold, it refetches after "Save to Watch later" / "Remove from Watch later"
+(`onPlaylistEdited`). A one-shot migration (`watch_later_section`) switches it on for existing
+installs; the Settings Tabs page lists it under the bottom bar and Downloads under You. A
+download notification now opens Downloads as a You sub-screen (back arrow, You lit), and a You
+sub-screen keeps You lit when the bar is rebuilt under it. The tab icon is a bookmark, not
+YouTube's clock, because History's tab already draws a clock. Emulator, signed out: the tab shows
+the sign-in gate, the You row opens Downloads. The signed-in list was not checked on a device.
+
 ## Quality start: vertical 1080p, startup chunks replaced (2026-10-19, branch fix/quality-start, Pixel)
 
 Reports: Auto takes too long to reach full quality; a 1080p default is "not obeyed". Fixed:
