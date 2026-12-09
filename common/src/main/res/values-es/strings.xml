@@ -63,6 +63,10 @@
   <string name="diagnostic_log_send_desc">Para informar de errores. Incluye los vídeos y canales que has abierto; se quitan las contraseñas y los datos de inicio de sesión</string>
   <string name="diagnostic_log_subject">Registro de diagnóstico de %1$s %2$s</string>
   <string name="diagnostic_log_failed">No se ha podido crear el registro de diagnóstico</string>
+  <string name="diagnostic_log_to_file">Guardar registro en un archivo</string>
+  <string name="diagnostic_log_to_file_desc">Guarda el registro de la app en un archivo del teléfono, hasta 15 MB: las líneas más antiguas dejan sitio a las nuevas. Al desactivarlo se borra el archivo</string>
+  <string name="diagnostic_log_file">Archivo de registro</string>
+  <string name="diagnostic_log_file_empty">El archivo de registro todavía está vacío</string>
   <string name="dialog_account_list">Seleccionar cuenta</string>
   <string name="dialog_account_none">Ninguna</string>
   <string name="dialog_remove_account">Eliminar cuenta</string>

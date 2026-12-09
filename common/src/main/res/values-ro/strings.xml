@@ -675,6 +675,10 @@
     <string name="diagnostic_log_send">Trimite jurnalul de diagnosticare</string>
     <string name="diagnostic_log_send_desc">Pentru raportarea erorilor. Include videoclipurile și canalele pe care le-ai deschis; parolele și token-urile de autentificare sunt eliminate</string>
     <string name="diagnostic_log_failed">Nu s-a putut crea jurnalul de diagnosticare</string>
+    <string name="diagnostic_log_to_file">Salvează jurnalul într-un fișier</string>
+    <string name="diagnostic_log_to_file_desc">Păstrează jurnalul aplicației într-un fișier pe telefon, până la 15 MB: liniile cele mai vechi fac loc celor noi. Dezactivarea șterge fișierul</string>
+    <string name="diagnostic_log_file">Fișier jurnal</string>
+    <string name="diagnostic_log_file_empty">Fișierul jurnal este încă gol</string>
     <string name="signed_in_success">Autentificat</string>
     <string name="original_lang">Original</string>
     <string name="player_toggle_speed">Activare/dezactivare viteză</string>

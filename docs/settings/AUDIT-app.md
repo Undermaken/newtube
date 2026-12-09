@@ -279,6 +279,8 @@ Two entry points share `AccountSettingsPresenter` (a singleton):
 | Source code (desc "github.com/aleixrodriala/newtube") | `Utils.openLinkExt` | — | — | LIVE | Opens the repository. | |
 | License (desc "MIT") | `Utils.openLinkExt` | — | — | LIVE | Opens the licence. | |
 | Send diagnostic log (desc "For bug reports. Includes the videos and channels you opened; passwords and sign-in tokens are removed") | `DiagnosticLog.share` | — | `DiagnosticLog.start` in MMA | LIVE | Shares recent app logs for a bug report. | |
+| Save log to file (desc "Keeps the app's log in a file on this phone, up to 15 MB: the oldest lines make room for new ones. Turning it off deletes the file") | `DiagnosticLog.setFileLoggingEnabled` | off (`newtube_diagnostics`/`log_to_file`) | `DiagnosticLog.start` in MMA opens the file sink when on | LIVE | Same recorder as the row above, also written to `cache/diagnostics-file/newtube-log.txt`: buffered in memory, appended every 30 s on the `diagnostic-log-file` thread, redacted, capped at 15 MB (a flush over the cap keeps the newest 75%). |
+| Log file (shown only while Save log to file is on; summary "newtube-log.txt · <size>") | `DiagnosticLog.shareLogFile` | — | — | LIVE | Flushes what is still in memory, then opens a chooser with the apps that open text and the share targets. |
 | Star NewTube on GitHub *[stmobile]* (desc "Free and open source. A star helps others find it") | `AboutShareRows` | — | — | LIVE | Opens the repo to star it. | |
 | Share NewTube *[stmobile]* (desc "Send the link to someone who'd like it") | `AboutShareRows.share` | — | — | LIVE | System share sheet with the site link. | NewTube's own share targets are excluded. |
 

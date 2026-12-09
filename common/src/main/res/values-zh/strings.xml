@@ -758,6 +758,10 @@
     <string name="diagnostic_log_send_desc">用于提交错误报告。包含你打开过的视频和频道；密码和登录令牌已移除</string>
     <string name="diagnostic_log_subject">%1$s %2$s 诊断日志</string>
     <string name="diagnostic_log_failed">无法创建诊断日志</string>
+    <string name="diagnostic_log_to_file">将日志保存到文件</string>
+    <string name="diagnostic_log_to_file_desc">将应用日志保存在手机上的文件中，最多 15 MB：最旧的行会为新行腾出空间。关闭后会删除该文件</string>
+    <string name="diagnostic_log_file">日志文件</string>
+    <string name="diagnostic_log_file_empty">日志文件仍为空</string>
     <string name="signed_in_success">已登录</string>
     <string name="feedback_failed">无法向 YouTube 发送。请重试。</string>
     <string name="subscribed_to_channel_name">已订阅 %1$s</string>

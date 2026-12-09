@@ -43,7 +43,7 @@ Settings
   Other
     Backup and restore          Back up now · Restore · Automatic backup
     Advanced                    Streaming · Live streams · Player · Network · Accounts · Tabs and feeds
-    About                       updates · diagnostic log · star / share · source · license
+    About                       updates · diagnostic log · log to file · star / share · source · license
 ```
 
 Things that are per video stay in the player, not here: quality for this video, audio track,
