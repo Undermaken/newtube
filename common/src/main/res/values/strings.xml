@@ -73,6 +73,10 @@
     <string name="diagnostic_log_send_desc">For bug reports. Includes the videos and channels you opened; passwords and sign-in tokens are removed</string>
     <string name="diagnostic_log_subject">%1$s %2$s diagnostic log</string>
     <string name="diagnostic_log_failed">Couldn\'t create the diagnostic log</string>
+    <string name="diagnostic_log_to_file">Save log to file</string>
+    <string name="diagnostic_log_to_file_desc">Keeps the app\'s log in a file on this phone, up to 15 MB: the oldest lines make room for new ones. Turning it off deletes the file</string>
+    <string name="diagnostic_log_file">Log file</string>
+    <string name="diagnostic_log_file_empty">The log file is still empty</string>
     <string name="dialog_account_list">Select account</string>
     <string name="dialog_account_none">None</string>
     <string name="dialog_remove_account">Sign out</string>

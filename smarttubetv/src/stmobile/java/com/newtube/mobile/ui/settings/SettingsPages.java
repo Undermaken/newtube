@@ -1,6 +1,7 @@
 package com.newtube.mobile.ui.settings;
 
 import android.content.Context;
+import android.text.format.Formatter;
 
 import androidx.annotation.NonNull;
 
@@ -179,6 +180,17 @@ public final class SettingsPages {
         rows.add(SettingsRow.action(context.getString(R.string.diagnostic_log_send),
                 context.getString(R.string.diagnostic_log_send_desc),
                 page -> DiagnosticLog.share(page.requireContext())));
+        rows.add(SettingsRow.toggle(context.getString(R.string.diagnostic_log_to_file),
+                context.getString(R.string.diagnostic_log_to_file_desc),
+                () -> DiagnosticLog.isFileLoggingEnabled(context),
+                on -> DiagnosticLog.setFileLoggingEnabled(context, on)));
+        if (DiagnosticLog.isFileLoggingEnabled(context)) {
+            // The page is rebuilt after the switch and on resume, so the size stays current enough.
+            rows.add(SettingsRow.action(context.getString(R.string.diagnostic_log_file),
+                    DiagnosticLog.getLogFileName() + " · "
+                            + Formatter.formatShortFileSize(context, DiagnosticLog.getLogFileSize(context)),
+                    page -> DiagnosticLog.shareLogFile(page.requireContext())));
+        }
         for (OptionItem item : AboutShareRows.create(context)) {
             rows.add(SettingsRow.action(item.getTitle(), item.getDescription(), page -> item.onSelect(true)));
         }

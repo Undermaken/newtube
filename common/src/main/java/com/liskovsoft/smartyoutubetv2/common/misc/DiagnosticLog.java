@@ -40,6 +40,10 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -54,6 +58,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>Nothing leaves the device unless the user taps the button and picks a share target; the
  * export passes every line through {@link DiagnosticRedactor}.</p>
+ *
+ * <p>"Save log to file" (off by default) also feeds every line to {@link DiagnosticLogFile}: a
+ * redacted file that outlives the process, flushed every 30 s and capped at 15 MB, which the same
+ * About page opens and shares. It starts with the lines the ring already holds, so switching it on
+ * right after a problem still catches the problem.</p>
  */
 public final class DiagnosticLog {
     private static final String TAG = "DiagnosticLog";
@@ -76,6 +85,15 @@ public final class DiagnosticLog {
     /** Real threadtime lines seen: logcat's own error text (merged stderr) must not count as a log. */
     private static final AtomicInteger sLogLines = new AtomicInteger();
 
+    private static final String PREFS = "newtube_diagnostics";
+    private static final String KEY_LOG_TO_FILE = "log_to_file";
+    private static final String LOG_FILE_DIR = "diagnostics-file";
+    private static final String LOG_FILE_NAME = "newtube-log.txt";
+    private static final long SHARE_FLUSH_TIMEOUT_MS = 5_000;
+    /** Guards the ring and the file sink together, so switching the file on neither loses nor repeats a line. */
+    private static final Object sSinkLock = new Object();
+    @Nullable private static DiagnosticLogFile sFileSink;
+
     private DiagnosticLog() {
     }
 
@@ -86,6 +104,9 @@ public final class DiagnosticLog {
             return;
         }
         sStarted = true;
+        if (isFileLoggingEnabled(context)) {
+            openFileSink(context.getApplicationContext());
+        }
         Thread reader = new Thread(DiagnosticLog::runReader, "diagnostic-log");
         reader.setDaemon(true);
         reader.setPriority(Thread.MIN_PRIORITY);
@@ -120,7 +141,12 @@ public final class DiagnosticLog {
                     if (line.startsWith("--------- beginning of")) {
                         continue;
                     }
-                    sRing.add(line);
+                    synchronized (sSinkLock) {
+                        sRing.add(line);
+                        if (sFileSink != null) {
+                            sFileSink.offer(line);
+                        }
+                    }
                     String stamp = timestampOf(line);
                     if (stamp != null) {
                         lastStamp = stamp;
@@ -141,6 +167,106 @@ public final class DiagnosticLog {
                 return;
             }
         }
+    }
+
+    public static boolean isFileLoggingEnabled(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_LOG_TO_FILE, false);
+    }
+
+    /** "Save log to file": on starts the file with what the ring holds; off deletes the file. */
+    public static void setFileLoggingEnabled(Context context, boolean enabled) {
+        Context appContext = context.getApplicationContext();
+        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_LOG_TO_FILE, enabled).apply();
+        if (enabled) {
+            openFileSink(appContext);
+        } else {
+            synchronized (sSinkLock) {
+                if (sFileSink != null) {
+                    sFileSink.stopAndDelete();
+                    sFileSink = null;
+                }
+            }
+        }
+    }
+
+    /** The log file's name, as Settings shows it. */
+    public static String getLogFileName() {
+        return LOG_FILE_NAME;
+    }
+
+    /** Bytes in the log file now (the last 30 s may still be in memory). */
+    public static long getLogFileSize(Context context) {
+        return logFile(context).length();
+    }
+
+    private static File logFile(Context context) {
+        return new File(new File(context.getApplicationContext().getCacheDir(), LOG_FILE_DIR), LOG_FILE_NAME);
+    }
+
+    private static void openFileSink(Context appContext) {
+        synchronized (sSinkLock) {
+            if (sFileSink != null) {
+                return;
+            }
+            DiagnosticLogFile sink = new DiagnosticLogFile(logFile(appContext), DiagnosticLogFile.MAX_BYTES,
+                    DiagnosticLogFile.MAX_PENDING_CHARS, MAX_LINE_CHARS, DiagnosticRedactor::redact);
+            sink.offer(sessionHeader(appContext));
+            for (String line : sRing.snapshot()) {
+                sink.offer(line);
+            }
+            sink.startFlushing();
+            sFileSink = sink;
+        }
+    }
+
+    /** One line per process (or per switch-on) so sessions are easy to tell apart in the file. */
+    private static String sessionHeader(Context context) {
+        return "==== " + context.getString(R.string.app_name) + " " + versionName(context)
+                + " (" + versionCode(context) + ") " + (isDebuggable(context) ? "debug" : "release")
+                + " | " + Build.MANUFACTURER + " " + Build.MODEL + " | Android " + Build.VERSION.RELEASE
+                + " (SDK " + Build.VERSION.SDK_INT + ") | log started "
+                + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(new Date()) + " ====";
+    }
+
+    /**
+     * Writes what is still in memory to the log file, then offers it to open or share. Off the main
+     * thread; says so when there is nothing to share instead of failing silently.
+     */
+    public static void shareLogFile(Context context) {
+        if (context == null) {
+            return;
+        }
+        Context appContext = context.getApplicationContext();
+        WeakReference<Context> screen = new WeakReference<>(context);
+        Handler main = new Handler(Looper.getMainLooper());
+        Thread waiter = new Thread(() -> {
+            DiagnosticLogFile sink;
+            synchronized (sSinkLock) {
+                sink = sFileSink;
+            }
+            Future<?> flushed = sink != null ? sink.flushSoon() : null;
+            if (flushed != null) {
+                try {
+                    flushed.get(SHARE_FLUSH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                } catch (ExecutionException | TimeoutException e) {
+                    android.util.Log.w(TAG, "log file flush before share: " + e);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+            File file = logFile(appContext);
+            main.post(() -> {
+                if (!file.isFile() || file.length() == 0) {
+                    MessageHelpers.showMessage(appContext, R.string.diagnostic_log_file_empty);
+                    return;
+                }
+                Context target = screen.get();
+                boolean usable = target instanceof Activity
+                        && !((Activity) target).isFinishing() && !((Activity) target).isDestroyed();
+                startShare(usable ? target : appContext, file, true);
+            });
+        }, "diagnostic-log-file-share");
+        waiter.start();
     }
 
     /** {@code MM-DD HH:MM:SS.mmm} prefix of a threadtime line, the format {@code logcat -T} takes. */
@@ -178,13 +304,14 @@ public final class DiagnosticLog {
                 Context target = screen.get();
                 boolean usable = target instanceof Activity
                         && !((Activity) target).isFinishing() && !((Activity) target).isDestroyed();
-                startShare(usable ? target : appContext, report);
+                startShare(usable ? target : appContext, report, false);
             });
         }, "diagnostic-report");
         builder.start();
     }
 
-    private static void startShare(Context context, File report) {
+    /** The share sheet; {@code withViewers} also lists the apps that can open a text file. */
+    private static void startShare(Context context, File report, boolean withViewers) {
         Uri uri = FileHelpers.getFileUri(context, report);
         if (uri == null) {
             MessageHelpers.showMessage(context, R.string.diagnostic_log_failed);
@@ -198,7 +325,14 @@ public final class DiagnosticLog {
         send.putExtra(Intent.EXTRA_SUBJECT, subject);
         send.setClipData(ClipData.newRawUri(subject, uri));
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        Intent chooser = Intent.createChooser(send, context.getString(R.string.diagnostic_log_send));
+        Intent chooser = Intent.createChooser(send, context.getString(
+                withViewers ? R.string.diagnostic_log_file : R.string.diagnostic_log_send));
+        if (withViewers) {
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(uri, "text/plain");
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] {view});
+        }
         if (!(context instanceof Activity)) {
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }

@@ -511,4 +511,8 @@
   <string name="diagnostic_log_send_desc">Per informar d\'errors. Inclou els vídeos i canals que has obert; se\'n treuen les contrasenyes i les dades d\'inici de sessió</string>
   <string name="diagnostic_log_subject">Registre de diagnòstic de %1$s %2$s</string>
   <string name="diagnostic_log_failed">No s\'ha pogut crear el registre de diagnòstic</string>
+  <string name="diagnostic_log_to_file">Desa el registre en un fitxer</string>
+  <string name="diagnostic_log_to_file_desc">Desa el registre de l\'app en un fitxer del telèfon, fins a 15 MB: les línies més antigues deixen lloc a les noves. En desactivar-ho s\'esborra el fitxer</string>
+  <string name="diagnostic_log_file">Fitxer de registre</string>
+  <string name="diagnostic_log_file_empty">El fitxer de registre encara és buit</string>
 </resources>
