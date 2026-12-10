@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -19,6 +20,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
@@ -63,6 +65,13 @@ import io.reactivex.rxjava3.disposables.Disposable;
 
 public class BrowsePresenter extends BasePresenter<BrowseView> implements SectionPresenter, VideoGroupPresenter, AccountChangeListener {
     private static final String TAG = BrowsePresenter.class.getSimpleName();
+    /**
+     * NEWTUBE(watch-later-tab): browse section id of the Watch later playlist (the phone's bottom
+     * bar tab). Next to VideoDownloads.SECTION_ID, well clear of the MediaGroup.TYPE_* range.
+     */
+    public static final int WATCH_LATER_SECTION_ID = 201;
+    /** YouTube's fixed id of every account's Watch later playlist. */
+    private static final String WATCH_LATER_PLAYLIST_ID = "WL";
     @SuppressLint("StaticFieldLeak")
     private static BrowsePresenter sInstance;
     private final List<BrowseSection> mSections;
@@ -338,6 +347,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mSectionsMapping.put(MediaGroup.TYPE_PLAYBACK_QUEUE, new BrowseSection(MediaGroup.TYPE_PLAYBACK_QUEUE, getContext().getString(R.string.playback_queue_category_title), BrowseSection.TYPE_GRID, R.drawable.icon_queue, false));
         // NEWTUBE(downloads): a plain local grid; the phone installs the source (VideoDownloads).
         mSectionsMapping.put(VideoDownloads.SECTION_ID, new BrowseSection(VideoDownloads.SECTION_ID, getContext().getString(R.string.header_downloads), BrowseSection.TYPE_GRID, R.drawable.icon_downloads, false));
+        // NEWTUBE(watch-later-tab): the account's Watch later playlist as a section of its own.
+        mSectionsMapping.put(WATCH_LATER_SECTION_ID, new BrowseSection(WATCH_LATER_SECTION_ID, getContext().getString(R.string.header_watch_later), BrowseSection.TYPE_GRID, R.drawable.icon_playlist, true));
 
         if (getSidebarService().isSettingsSectionEnabled()) {
             mSectionsMapping.put(MediaGroup.TYPE_SETTINGS, new BrowseSection(MediaGroup.TYPE_SETTINGS, getContext().getString(R.string.header_settings), BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_settings));
@@ -361,6 +372,19 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsByNewContentObserve());
         mGridMapping.put(MediaGroup.TYPE_NOTIFICATIONS, getNotificationsService().getNotificationItemsObserve());
         mGridMapping.put(MediaGroup.TYPE_MY_VIDEOS, getContentService().getMyVideosObserve());
+        mGridMapping.put(WATCH_LATER_SECTION_ID, getContentService().getGroupObserve(createWatchLaterItem()));
+    }
+
+    /**
+     * NEWTUBE(watch-later-tab): the Watch later playlist as a list-only playlist item (no video
+     * id), which ContentService.getGroup browses as the "VLWL" page - the same load a Watch later
+     * pinned from the Playlists section runs.
+     */
+    private MediaItem createWatchLaterItem() {
+        Video item = new Video();
+        item.playlistId = WATCH_LATER_PLAYLIST_ID;
+        item.title = getContext().getString(R.string.header_watch_later);
+        return SimpleMediaItem.from(item);
     }
 
     private void initPinnedSections() {
@@ -868,6 +892,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
      * for up to {@link #SECTION_FRESH_MS}; drop their freshness so the next visit refetches.
      */
     public void onPlaylistEdited() {
+        // WATCH_LATER_SECTION_ID is above the pinned-id threshold, so it is covered too.
         mSectionFetchTimeMs.keySet().removeIf(id -> id == MediaGroup.TYPE_USER_PLAYLISTS || isPinnedId(id));
     }
 

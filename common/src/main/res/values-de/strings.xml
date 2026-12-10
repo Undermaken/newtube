@@ -4,6 +4,7 @@
     <string name="title_search">Suche</string>
     <string name="header_subscriptions">Abos</string>
     <string name="header_history">Verlauf</string>
+    <string name="header_watch_later">Später ansehen</string>
     <string name="header_music">Musik</string>
     <string name="header_news">Nachrichten</string>
     <string name="header_gaming">Spiele</string>
