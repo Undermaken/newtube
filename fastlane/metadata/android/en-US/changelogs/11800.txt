@@ -1,0 +1,1 @@
+New: Watch later tab, resume position saved every 30 s and when you leave the app, always-visible upload dates, Save log to file. Fixed: everything in NewTube 1.17.2 (mini-player on Android 10, quality retries, live DVR, history, search on Android 7-8). New signing key: uninstall builds from aleixrodriala first.

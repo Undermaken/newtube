@@ -2,6 +2,52 @@
 
 All notable user-facing changes to NewTube, the phone app built on SmartTube.
 
+## 1.18.0 — 2026-12-13
+
+The first release of the continuation at github.com/Undermaken/newtube. It is
+signed with a new key: Android can't update the builds published by
+aleixrodriala over it, so uninstall that version once before installing this one.
+
+### New
+
+- **Watch later has its own tab in the bottom bar.** Downloads moved into You.
+- **Your place in a video is saved every 30 seconds.** It used to be saved
+  every 4 minutes. NewTube also saves it as soon as you leave the player, go
+  Home, switch apps or turn the screen off, so closing the app from recents
+  no longer sends you back several minutes.
+- **Upload dates can stay visible on every video card.** Cards can also show
+  their full title and details instead of truncating them.
+- **A diagnostic log you can save and share.** Turn on Save log to file in
+  Settings › About, then share the file after a problem.
+
+### Fixed
+
+- **Everything in NewTube 1.17.2 by aleixrodriala:**
+  - **The mini-player keeps your place on Android 10 and earlier.** Expanding
+    it could start the same video again. Returning to the app also avoids a
+    crash when the old video surface is gone.
+  - **Your quality choice survives a retry on the same video.** HLS streams
+    that reuse a format ID for different resolutions are handled, and Wi-Fi
+    and mobile bandwidth estimates are kept separate.
+  - **Live playback ignores out-of-date DVR updates.** Resuming a download
+    checks that the server sent the requested bytes before appending them.
+  - **Watch history handles quick transitions between videos.** A fully
+    watched video stays complete when the phone has an older position.
+  - **Search results stay visible on Android 7 and 8.** Returning from a
+    channel restores the list in You → Channels.
+  - **Hidden controls no longer open Chapters by accident.** Music videos on
+    Home show channel avatars again, and Up next refreshes late DeArrow titles
+    and thumbnails.
+  - **The proxy test uses the address you just entered.**
+- **Fixes from SmartTube:** Lounge pairing, Shorts detection, the hide-mixes
+  option and subscription status on the watch page, with media3 1.11.1,
+  Cronet and OkHttp updated.
+
+### Translations
+
+- Updated Brazilian Portuguese, Estonian, Indonesian, Polish, Romanian and
+  Russian. Thanks to the [Weblate contributors](https://hosted.weblate.org/projects/newtube/).
+
 ## 1.17.1 — 2026-10-22 — Pepe Viyuela Edition
 
 "Something trips over a chair, gets back up, and your quality is still where
