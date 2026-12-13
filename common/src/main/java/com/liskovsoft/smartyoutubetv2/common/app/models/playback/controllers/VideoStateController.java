@@ -1,6 +1,13 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
+import android.app.Activity;
+import android.app.Application;
+import android.content.Context;
+import android.os.Bundle;
 import android.os.SystemClock;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.sharedutils.helpers.Helpers;
@@ -30,12 +37,19 @@ public class VideoStateController extends BasePlayerController {
     private static final long SHORT_LIVE_BUFFER_MS = 0; // Note, on buffer lower than the 60sec you'll notice segment skip
     private static final long BEGIN_THRESHOLD_MS = PreviousRestartGate.THRESHOLD_MS;
     private static final long EMBED_THRESHOLD_MS = 30_000;
-    private static final int HISTORY_UPDATE_INTERVAL_MINUTES = 3; // Sync history every x minutes
+    /**
+     * NEWTUBE(history-sync): while a video plays, its position goes to YouTube (and to the local
+     * resume state) every 30 s - it was every 4 minutes (a minute tickle counted past 3), so
+     * leaving a video by a path that never releases the player (swiping the app away, the system
+     * killing it) lost up to 4 minutes of resume position.
+     */
+    static final long HISTORY_SYNC_INTERVAL_MS = 30_000;
     private boolean mIsPlayEnabled;
     private boolean mIsPlayBlocked;
-    private int mTickleLeft;
     private boolean mIncognito;
     private final Runnable mUpdateHistory = this::saveState;
+    private final Runnable mPeriodicHistorySync = this::periodicHistorySync;
+    @Nullable private Application.ActivityLifecycleCallbacks mAppLifecycleSync;
     private long mNewVideoTimeMs;
     private final PreviousRestartGate mPrevGate = new PreviousRestartGate();
 
@@ -54,8 +68,8 @@ public class VideoStateController extends BasePlayerController {
             //if (!item.equals(getVideo())) { // a video might be opened twice (when remote connection enabled). Fix for that.
 
             // NOTE: even for the same videos it's good to save state (switch from embed, video reload etc)
-            // Reset auto-save history timer
-            mTickleLeft = 0;
+            // Reset auto-save history timer (onPlay starts it again for the new video)
+            Utils.removeCallbacks(mPeriodicHistorySync);
             // Save state of the previous video.
             // In case video opened from phone and other stuff.
             saveState();
@@ -152,7 +166,8 @@ public class VideoStateController extends BasePlayerController {
     @Override
     public void onEngineInitialized() {
         // Reset auto-save history timer
-        mTickleLeft = 0;
+        Utils.removeCallbacks(mPeriodicHistorySync);
+        registerAppLifecycleSync();
 
         // Show user info instead of black screen.
         //if (getPlayer() != null && !getPlayEnabled()) {
@@ -167,22 +182,12 @@ public class VideoStateController extends BasePlayerController {
         }
 
         mPrevGate.onStopped(nowMs());
+        Utils.removeCallbacks(mPeriodicHistorySync);
+        unregisterAppLifecycleSync();
 
         // Save previous state
         if (getPlayer().containsMedia()) {
             setPlayEnabled(getPlayer().getPlayWhenReady());
-            saveState();
-        }
-    }
-
-    @Override
-    public void onTickle() {
-        if (getPlayer() == null || !getPlayer().isEngineInitialized()) {
-            return;
-        }
-
-        if (++mTickleLeft > HISTORY_UPDATE_INTERVAL_MINUTES && getPlayer().isPlaying()) {
-            mTickleLeft = 0;
             saveState();
         }
     }
@@ -243,6 +248,8 @@ public class VideoStateController extends BasePlayerController {
         showHideScreensaver(false);
         // throttle seeking calls
         Utils.removeCallbacks(mUpdateHistory);
+        Utils.removeCallbacks(mPeriodicHistorySync);
+        Utils.postDelayed(mPeriodicHistorySync, HISTORY_SYNC_INTERVAL_MS);
     }
 
     @Override
@@ -252,6 +259,7 @@ public class VideoStateController extends BasePlayerController {
         showHideScreensaver(true);
         // throttle seeking calls
         Utils.postDelayed(mUpdateHistory, 10_000);
+        Utils.removeCallbacks(mPeriodicHistorySync);
     }
 
     @Override
@@ -279,6 +287,7 @@ public class VideoStateController extends BasePlayerController {
     @Override
     public void onPlayEnd() {
         mPrevGate.onStopped(nowMs());
+        Utils.removeCallbacks(mPeriodicHistorySync);
         saveState();
 
         // Don't enable screensaver here or you'll broke 'screen off' logic.
@@ -507,6 +516,81 @@ public class VideoStateController extends BasePlayerController {
             updateHistory();
             syncWithPlaylists();
         }
+    }
+
+    /** The 30 s tick: sync while playing, and keep ticking only while playing (onPlay restarts it). */
+    private void periodicHistorySync() {
+        if (getPlayer() == null || !getPlayer().isEngineInitialized() || !getPlayer().isPlaying()) {
+            return;
+        }
+
+        syncHistory();
+        Utils.postDelayed(mPeriodicHistorySync, HISTORY_SYNC_INTERVAL_MS);
+    }
+
+    /**
+     * NEWTUBE(history-sync): any activity of the app paused or stopped while a video is loaded -
+     * the player going to PiP or the mini player, Home, the recents screen, the screen turning off,
+     * another app on top - sends the position right away. The two events of one transition can both
+     * send: the history queue coalesces them
+     * ({@code HistoryUpdateQueue}: one write per video in flight, then the latest one).
+     */
+    void onAppLifecycleChanged() {
+        if (getPlayer() == null || !getPlayer().containsMedia()) {
+            return;
+        }
+
+        syncHistory();
+    }
+
+    /**
+     * The local resume state and YouTube's history position, nothing else: unlike
+     * {@link #saveState()} it leaves the playlist/notification cleanup (network writes) to the
+     * events that end a watch, so a 30 s tick does not repeat them.
+     */
+    void syncHistory() {
+        if (isMutedEmbed()) {
+            return;
+        }
+
+        savePosition();
+
+        if (!isBeginEmbed()) {
+            updateHistory();
+        }
+    }
+
+    private void registerAppLifecycleSync() {
+        Application application = application();
+        if (application == null || mAppLifecycleSync != null) {
+            return;
+        }
+
+        mAppLifecycleSync = new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityPaused(@NonNull Activity activity) { onAppLifecycleChanged(); }
+            @Override public void onActivityStopped(@NonNull Activity activity) { onAppLifecycleChanged(); }
+            @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) { }
+            @Override public void onActivityStarted(@NonNull Activity activity) { }
+            @Override public void onActivityResumed(@NonNull Activity activity) { }
+            @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) { }
+            @Override public void onActivityDestroyed(@NonNull Activity activity) { }
+        };
+        application.registerActivityLifecycleCallbacks(mAppLifecycleSync);
+    }
+
+    private void unregisterAppLifecycleSync() {
+        Application application = application();
+        if (application != null && mAppLifecycleSync != null) {
+            application.unregisterActivityLifecycleCallbacks(mAppLifecycleSync);
+        }
+        mAppLifecycleSync = null;
+    }
+
+    @Nullable
+    private Application application() {
+        Context context = getContext();
+        Context app = context != null ? context.getApplicationContext() : null;
+        return app instanceof Application ? (Application) app : null;
     }
 
     private void restoreState() {
