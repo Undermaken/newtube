@@ -2,6 +2,21 @@
 
 All notable user-facing changes to NewTube, the phone app built on SmartTube.
 
+## 1.18.1 — 2026-12-14
+
+### Fixed
+
+- **Videos no longer stay loading forever with one frame on screen.** When
+  the request for a video's audio timed out at the start, the app could wait
+  for the network library without a limit, so the sound never loaded and the
+  video never started. It now gives up after a second and retries the audio on
+  the other connection, as it already did for other failures.
+
+### Behind the scenes
+
+- **More detail in the diagnostic log when a video keeps buffering:** what
+  each track is loading, and where the player's threads are waiting.
+
 ## 1.18.0 — 2026-12-13
 
 The first release of the continuation at github.com/Undermaken/newtube. It is
