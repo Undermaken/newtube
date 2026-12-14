@@ -286,6 +286,9 @@ public class ViewportCappedTrackSelectionTest {
         Field factoryField = DefaultTrackSelector.class.getDeclaredField("trackSelectionFactory");
         factoryField.setAccessible(true);
         Object factory = factoryField.get(selector);
+        if (factory instanceof ProbedTrackSelector.ProbedFactory) { // diag-stuck-loading wrapper
+            factory = ((ProbedTrackSelector.ProbedFactory) factory).delegate();
+        }
         assertTrue(factory instanceof ViewportCappedTrackSelection.Factory);
         Field capField = ViewportCappedTrackSelection.Factory.class.getDeclaredField("mCap");
         capField.setAccessible(true);

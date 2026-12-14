@@ -103,6 +103,7 @@ public class Media3PlayerInitializer {
 
     public Media3PlayerInitializer(Context context) {
         mContext = context.getApplicationContext();
+        Media3LogFilter.install(); // NEWTUBE(diag-stuck-loading)
 
         long deviceRam = DeviceHelpers.getDeviceRam(mContext);
         // Same RAM clamp as the legacy initializer (and its negative-overflow guard).
@@ -148,6 +149,11 @@ public class Media3PlayerInitializer {
     }
 
     public DefaultTrackSelector createTrackSelector() {
+        return createTrackSelector("fg");
+    }
+
+    /** {@code tag} names the selector in the diag-stuck-loading probes ({@link ProbedTrackSelector}). */
+    private DefaultTrackSelector createTrackSelector(String tag) {
         // NEWTUBE(abr-window): the DOWN-switch window must scale with the buffer preset. media3
         // signature (verified against 1.10.1 bytecode - the 4-arg ctor delegates to the 8-arg one
         // storing minDurationForQualityIncreaseMs, maxDurationForQualityDecreaseMs,
@@ -175,14 +181,15 @@ public class Media3PlayerInitializer {
         // NEWTUBE(viewport): same stock AdaptiveTrackSelection knobs; the subclass adds the
         // PiP/mini-card rung cap (VideoViewportCap, process-wide so it survives this engine
         // restart's fresh selector) and the startup-chunk replacement.
-        DefaultTrackSelector trackSelector = new DefaultTrackSelector(
+        DefaultTrackSelector trackSelector = new ProbedTrackSelector(
                 mContext,
                 new ViewportCappedTrackSelection.Factory(
                         ABR_UP_SWITCH_MS,
                         preset.abrDownSwitchWindowMs(),
                         AdaptiveTrackSelection.DEFAULT_MIN_DURATION_TO_RETAIN_AFTER_DISCARD_MS,
                         AdaptiveTrackSelection.DEFAULT_BANDWIDTH_FRACTION,
-                        VideoViewportCap.shared()));
+                        VideoViewportCap.shared()),
+                tag);
 
         // 1080p Auto ceiling, mobile default; an explicit user pick overrides it (the track
         // adapter lifts the constraints when pinning a track). Square, so it means "1080p" in
@@ -362,7 +369,7 @@ public class Media3PlayerInitializer {
         // A loaded PreloadMediaSource can transfer its sample queues only on the SAME playback
         // looper and allocator. Build both owners from one builder, while keeping their mutable
         // selectors independent: the first factory request creates foreground, the second preload.
-        mPreloadTrackSelector = createTrackSelector();
+        mPreloadTrackSelector = createTrackSelector("preload");
         DefaultTrackSelector preloadTrackSelector = mPreloadTrackSelector;
         boolean[] foregroundSelectorReturned = {false};
         mPreloadManagerBuilder = new DefaultPreloadManager.Builder(mContext,

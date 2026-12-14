@@ -1067,6 +1067,15 @@ public class CronetDataSource extends BaseDataSource implements HttpDataSource {
     return false;
   }
 
+  /**
+   * NEWTUBE(cronet-status): how long a failed or timed-out open waits for Cronet to report the
+   * request's status, which only labels the exception. media3 waits without a limit; when Cronet
+   * never calls the listener back, open() never throws, so the loader thread hangs forever: no
+   * error, no retry, no startup failover - a DASH track whose init request did this kept the
+   * player in BUFFERING with one video frame on screen (Xiaomi garnet, 2026-12-12/13).
+   */
+  private static final long STATUS_TIMEOUT_MS = 1_000;
+
   private static int getStatus(UrlRequest request) throws InterruptedException {
     final ConditionVariable conditionVariable = new ConditionVariable();
     final int[] statusHolder = new int[1];
@@ -1078,7 +1087,13 @@ public class CronetDataSource extends BaseDataSource implements HttpDataSource {
             conditionVariable.open();
           }
         });
-    conditionVariable.block();
+    if (!conditionVariable.block(STATUS_TIMEOUT_MS)) {
+      com.liskovsoft.smartyoutubetv2.common.misc.NetPath.log(
+          com.liskovsoft.smartyoutubetv2.common.misc.NetPath.context()
+              + " cronet-status timeout waitedMs=" + STATUS_TIMEOUT_MS
+              + " (open fails with status INVALID instead of hanging)");
+      return Status.INVALID;
+    }
     return statusHolder[0];
   }
 

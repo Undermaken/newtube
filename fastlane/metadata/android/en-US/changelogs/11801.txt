@@ -1,0 +1,1 @@
+Fixed: a video could stay loading forever with one frame on screen when its audio request timed out at the start; it now retries on the other connection.
