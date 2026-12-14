@@ -149,6 +149,9 @@ public class Media3PlayerController implements Player.Listener {
      * onTracksChanged: an adaptive audio selection holds several formats of a group (the stable-
      * volume variant shares the group of its itag) and switches between them without a tracks event.
      */
+    /** NEWTUBE(diag-stuck-loading): rate-limited player event probes + BUFFERING watchdog. */
+    private final StallDiagnostics mStallDiagnostics = new StallDiagnostics(() -> mPlayer);
+
     private final androidx.media3.exoplayer.analytics.AnalyticsListener mLoudnessListener =
             new androidx.media3.exoplayer.analytics.AnalyticsListener() {
                 @Override
@@ -960,6 +963,7 @@ public class Media3PlayerController implements Player.Listener {
         player.addAnalyticsListener(mResumeListener);
         player.addAnalyticsListener(mFirstFrameListener);
         player.addAnalyticsListener(mLoudnessListener);
+        player.addAnalyticsListener(mStallDiagnostics); // NEWTUBE(diag-stuck-loading)
     }
 
     public void setTrackSelector(DefaultTrackSelector trackSelector) {
@@ -1017,6 +1021,8 @@ public class Media3PlayerController implements Player.Listener {
             mPlayer.removeAnalyticsListener(mResumeListener);
             mPlayer.removeAnalyticsListener(mFirstFrameListener);
             mPlayer.removeAnalyticsListener(mLoudnessListener);
+            mPlayer.removeAnalyticsListener(mStallDiagnostics);
+            mStallDiagnostics.release();
             mPlayer.stop();
             mPlayer.clearMediaItems();
             mPlayer.clearVideoSurface();
