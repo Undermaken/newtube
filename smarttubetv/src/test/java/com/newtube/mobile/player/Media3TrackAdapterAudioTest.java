@@ -132,6 +132,36 @@ public class Media3TrackAdapterAudioTest {
         assertEquals("251", playing[1]); // the best original track, not the first one listed
     }
 
+    /**
+     * The player calls onTracksChanged after every selection it applies. Re-resolving an
+     * already-resolved Auto target must leave the parameters untouched: two writes (clear the
+     * audio override, then set it again) each invalidated the selection, the two selections
+     * differed (251 then 140), and each change fired onTracksChanged again - ~500 reselections a
+     * second, audio never loaded and the UI lagged (Xiaomi garnet, 2026-12-12..15).
+     */
+    @Test
+    public void reResolvingAnAutoTargetOnTheSameTracksNeverInvalidatesTheSelection() {
+        int[] invalidations = {0};
+        selector.init(new androidx.media3.exoplayer.trackselection.TrackSelector.InvalidationListener() {
+            @Override
+            public void onTrackSelectionsInvalidated(androidx.media3.common.TrackSelectionParameters parameters) {
+                invalidations[0]++;
+            }
+        }, new androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.Builder(
+                RuntimeEnvironment.getApplication()).build());
+        adapter.selectFormat(FormatItem.AUDIO_51_AC3);
+        Tracks tracks = dubbedVideo();
+        adapter.onTracksChanged(tracks);
+        assertEquals("en (original)", audioOverride()[0]);
+
+        invalidations[0] = 0;
+        adapter.onTracksChanged(tracks);
+        adapter.onTracksChanged(tracks);
+
+        assertEquals(0, invalidations[0]);
+        assertEquals("en (original)", audioOverride()[0]);
+    }
+
     @Test
     public void noAudioTargetAtAllAlsoPlaysTheOriginal() {
         adapter.onTracksChanged(dubbedVideo());

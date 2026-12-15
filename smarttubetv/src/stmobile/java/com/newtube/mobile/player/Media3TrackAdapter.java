@@ -93,7 +93,9 @@ class Media3TrackAdapter {
         // No explicit audio pick anywhere: steer media3's default to the untranslated track
         // (YouTube auto-dubs put the dubbed language first otherwise).
         if (mPreferOriginalAudio && mTargets[FormatItem.TYPE_AUDIO] == null) {
-            applyOriginalAudioDefault();
+            DefaultTrackSelector.Parameters.Builder builder = mTrackSelector.buildUponParameters();
+            addOriginalAudioDefault(builder);
+            mTrackSelector.setParameters(builder);
         }
     }
 
@@ -235,15 +237,24 @@ class Media3TrackAdapter {
         mTrackSelector.setParameters(builder);
     }
 
+    /**
+     * NEWTUBE(audio-pingpong): ONE parameter write per call. The player calls onTracksChanged
+     * after every selection it applies, and every write that changes the parameters invalidates
+     * the selection on the playback thread with its own snapshot. Clearing the audio override and
+     * setting it again in two writes produced two different selections (media3's default, then
+     * the original), each firing onTracksChanged again: ~500 reselections a second, the audio
+     * never loaded and the main thread lagged. Composed in one builder, re-resolving an unchanged
+     * target writes parameters equal to the current ones, which media3 ignores.
+     */
     private void applyAudioTarget(FormatItem item) {
         DefaultTrackSelector.Parameters.Builder builder = mTrackSelector.buildUponParameters();
 
         if (isAutoTarget(item)) {
             builder.clearOverridesOfType(C.TRACK_TYPE_AUDIO);
-            mTrackSelector.setParameters(builder);
             if (mPreferOriginalAudio) {
-                applyOriginalAudioDefault();
+                addOriginalAudioDefault(builder);
             }
+            mTrackSelector.setParameters(builder);
             return;
         }
 
@@ -251,15 +262,12 @@ class Media3TrackAdapter {
         if (location != null) {
             builder.setOverrideForType(
                     new TrackSelectionOverride(location.group.getMediaTrackGroup(), location.trackIndex));
-            mTrackSelector.setParameters(builder);
-        } else {
-            mTrackSelector.setParameters(builder);
+        } else if (mPreferOriginalAudio) {
             // The persisted variant doesn't exist on this video at all: fall back to the
             // untranslated track rather than whatever adaptation set the manifest lists first.
-            if (mPreferOriginalAudio) {
-                applyOriginalAudioDefault();
-            }
+            addOriginalAudioDefault(builder);
         }
+        mTrackSelector.setParameters(builder);
     }
 
     private void applySubtitleTarget(FormatItem item) {
@@ -283,8 +291,11 @@ class Media3TrackAdapter {
         mTrackSelector.setParameters(builder);
     }
 
-    /** No pick at all: default the audio to YouTube's untranslated ("original") variant. */
-    private void applyOriginalAudioDefault() {
+    /**
+     * No pick at all: default the audio to YouTube's untranslated ("original") variant, on the
+     * caller's builder (the caller writes once; see {@link #applyAudioTarget}).
+     */
+    private void addOriginalAudioDefault(DefaultTrackSelector.Parameters.Builder builder) {
         TrackLocation best = null;
         int bestBitrate = -1;
         boolean multipleLanguages = false;
@@ -320,9 +331,8 @@ class Media3TrackAdapter {
 
         // Single-language videos: media3's own default is already right; don't pin anything.
         if (best != null && multipleLanguages) {
-            mTrackSelector.setParameters(mTrackSelector.buildUponParameters()
-                    .setOverrideForType(
-                            new TrackSelectionOverride(best.group.getMediaTrackGroup(), best.trackIndex)));
+            builder.setOverrideForType(
+                    new TrackSelectionOverride(best.group.getMediaTrackGroup(), best.trackIndex));
         }
     }
 
