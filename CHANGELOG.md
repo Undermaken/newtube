@@ -2,6 +2,17 @@
 
 All notable user-facing changes to NewTube, the phone app built on SmartTube.
 
+## 1.18.2 — 2026-12-15
+
+### Fixed
+
+- **Videos with several audio languages no longer stay loading forever.** On
+  a video with dubbed audio tracks, NewTube kept switching between two audio
+  tracks hundreds of times a second, so the sound never loaded and only the
+  first frame showed. The loop also made the whole app slow to respond to
+  touches until it was closed. This is the real cause of the problem 1.18.1
+  tried to fix.
+
 ## 1.18.1 — 2026-12-14
 
 ### Fixed

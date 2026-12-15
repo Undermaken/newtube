@@ -1,0 +1,1 @@
+Fixed: videos with several audio languages could stay loading forever and make the app slow to respond; the audio track no longer switches back and forth.
