@@ -1,0 +1,1 @@
+Fixed: after a network change, autoplay could start the next video from outdated stream links; it now uses the fresh ones.

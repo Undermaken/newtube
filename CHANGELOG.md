@@ -2,6 +2,22 @@
 
 All notable user-facing changes to NewTube, the phone app built on SmartTube.
 
+## 1.18.3 — 2026-12-22
+
+### Fixed
+
+- **Autoplay no longer starts the next video from outdated links.** NewTube
+  prepares the next video shortly before the current one ends. If that
+  video's stream links were refreshed in the meantime, for example after
+  switching between Wi-Fi and mobile data, it could still start the copy built
+  from the old links. It now throws that copy away and starts from the fresh
+  links. From aleixrodriala/newtube.
+
+### Behind the scenes
+
+- **This repository no longer tries to publish newtube.org.** That site
+  belongs to the original project; its deploy workflow failed here every day.
+
 ## 1.18.2 — 2026-12-15
 
 ### Fixed
